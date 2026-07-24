@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>科学练声 · 精细步骤</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        body {
+            font-family: -apple-system, system-ui, 'Helvetica Neue', sans-serif;
+            background: #0b0e14;
+            color: #e8edf5;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            touch-action: manipulation;
+        }
+        #app {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 16px 10px;
+            max-width: 480px;
+            margin: 0 auto;
+            width: 100%;
+            height: 100%;
+            justify-content: space-between;
+            position: relative;
+        }
+        /* 顶部 */
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .step-badge {
+            background: #28303f;
+            padding: 4px 14px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #9aa4b8;
+        }
+        .step-total {
+            font-size: 13px;
+            color: #6b7a93;
+        }
+        .step-name {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 4px 0 2px;
+            letter-spacing: -0.3px;
+            min-height: 2.4em;
+        }
+        .step-sub {
+            font-size: 14px;
+            color: #9aa4b8;
+            margin-bottom: 6px;
+            min-height: 1.6em;
+        }
+        .timer-display {
+            text-align: center;
+            font-size: 56px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+            color: #facc15;
+            padding: 4px 0;
+            line-height: 1.1;
+            transition: color 0.3s;
+        }
+        .timer-display.done {
+            color: #34d399;
+        }
+        .timer-display.rest {
+            color: #60a5fa;
+        }
+
+        /* 动画区 */
+        .animation-area {
+            flex: 1;
+            min-height: 180px;
+            background: #141b26;
+            border-radius: 32px;
+            margin: 6px 0 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border: 1px solid #2a3344;
+            transition: border-color 0.3s;
+            padding: 12px;
+            overflow: hidden;
+        }
+        .animation-area.active {
+            border-color: #facc15;
+            box-shadow: 0 0 30px rgba(250, 204, 21, 0.08);
+        }
+        .animation-area.resting {
+            border-color: #60a5fa;
+            background: #1a2332;
+        }
+
+        /* 呼吸球 */
+        .breath-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        .breath-ball {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #34d399, #059669);
+            box-shadow: 0 0 50px rgba(52, 211, 153, 0.25);
+            transition: transform 0.35s ease, background 0.35s ease, box-shadow 0.35s ease;
+            flex-shrink: 0;
+        }
+        .breath-ball.inhale {
+            transform: scale(1.6);
+            background: radial-gradient(circle at 30% 30%, #facc15, #d97706);
+            box-shadow: 0 0 70px rgba(250, 204, 21, 0.35);
+        }
+        .breath-ball.exhale {
+            transform: scale(0.8);
+            background: radial-gradient(circle at 30% 30%, #60a5fa, #2563eb);
+            box-shadow: 0 0 40px rgba(96, 165, 250, 0.2);
+        }
+        .breath-label {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            min-height: 28px;
+            color: #cbd5e1;
+        }
+        .breath-label .inhale-text { color: #facc15; }
+        .breath-label .exhale-text { color: #60a5fa; }
+
+        /* 姿势人偶 */
+        .pose-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+        }
+        .pose-svg {
+            width: 120px;
+            height: 160px;
+        }
+        .pose-svg svg {
+            width: 100%;
+            height: 100%;
+        }
+        .pose-hint {
+            font-size: 16px;
+            font-weight: 500;
+            color: #cbd5e1;
+            text-align: center;
+            padding: 0 8px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pose-hint .good { color: #34d399; }
+        .pose-hint .rest-text { color: #60a5fa; }
+
+        /* 狗喘闪烁灯 */
+        @keyframes blink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.2; transform: scale(0.8); }
+        }
+        .blink-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #facc15;
+            animation: blink 0.5s infinite;
+            margin-top: 6px;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.3);
+        }
+
+        /* 休息图标 */
+        .rest-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+        }
+        .rest-label {
+            font-size: 20px;
+            font-weight: 600;
+            color: #60a5fa;
+        }
+
+        /* 控制按钮 */
+        .control-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-top: 2px;
+        }
+        .main-btn {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            border: none;
+            background: #facc15;
+            color: #0b0e14;
+            font-size: 34px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 24px rgba(250, 204, 21, 0.3);
+            transition: transform 0.15s, background 0.2s, box-shadow 0.2s;
+            touch-action: manipulation;
+            cursor: pointer;
+        }
+        .main-btn:active {
+            transform: scale(0.92);
+        }
+        .main-btn.pause {
+            background: #f87171;
+            box-shadow: 0 8px 24px rgba(248, 113, 113, 0.3);
+        }
+        .main-btn.done {
+            background: #34d399;
+            box-shadow: 0 8px 24px rgba(52, 211, 153, 0.3);
+        }
+        .main-btn:disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .progress-wrap {
+            width: 100%;
+            height: 4px;
+            background: #2a3344;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 4px 0 6px;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #facc15, #34d399);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        /* 底部行：重来、列表、下一步 */
+        .bottom-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2px;
+            gap: 6px;
+        }
+        .bottom-row .left-group {
+            display: flex;
+            gap: 8px;
+        }
+        .next-btn {
+            background: #2a3344;
+            border: none;
+            color: #e8edf5;
+            padding: 10px 24px;
+            border-radius: 60px;
+            font-size: 17px;
+            font-weight: 600;
+            transition: background 0.2s, opacity 0.2s;
+            touch-action: manipulation;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .next-btn.show {
+            opacity: 1;
+            pointer-events: auto;
+            background: #34d399;
+            color: #0b0e14;
+        }
+        .next-btn:active {
+            transform: scale(0.95);
+        }
+        .reset-btn, .list-toggle-btn {
+            background: transparent;
+            border: 1px solid #3b465a;
+            color: #9aa4b8;
+            padding: 8px 16px;
+            border-radius: 60px;
+            font-size: 13px;
+            font-weight: 500;
+            touch-action: manipulation;
+            cursor: pointer;
+            transition: border 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+        .reset-btn:active, .list-toggle-btn:active {
+            opacity: 0.6;
+        }
+        .list-toggle-btn {
+            border-color: #facc15;
+            color: #facc15;
+            font-weight: 600;
+        }
+
+        /* ===== 步骤列表覆盖层 ===== */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+            animation: fadeIn 0.25s ease;
+        }
+        .overlay.open {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .overlay-content {
+            background: #1e2430;
+            border-radius: 40px;
+            max-width: 480px;
+            width: 100%;
+            max-height: 80%;
+            padding: 24px 18px 18px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .overlay-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+        .overlay-header h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #e8edf5;
+        }
+        .close-overlay {
+            background: #3b465a;
+            border: none;
+            color: #e8edf5;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .close-overlay:active {
+            opacity: 0.7;
+        }
+        .step-list {
+            overflow-y: auto;
+            flex: 1;
+            padding-right: 6px;
+        }
+        .step-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .step-list::-webkit-scrollbar-track {
+            background: #2a3344;
+            border-radius: 4px;
+        }
+        .step-list::-webkit-scrollbar-thumb {
+            background: #facc15;
+            border-radius: 4px;
+        }
+        .step-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 16px;
+            margin-bottom: 6px;
+            background: #28303f;
+            transition: background 0.15s;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .step-item:active {
+            transform: scale(0.97);
+        }
+        .step-item .step-num {
+            font-size: 14px;
+            font-weight: 600;
+            color: #6b7a93;
+            min-width: 36px;
+            text-align: center;
+        }
+        .step-item .step-info {
+            flex: 1;
+            margin-left: 8px;
+        }
+        .step-item .step-info .sname {
+            font-size: 15px;
+            font-weight: 500;
+            color: #cbd5e1;
+        }
+        .step-item .step-info .ssub {
+            font-size: 12px;
+            color: #6b7a93;
+            margin-top: 2px;
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .step-item .step-status {
+            font-size: 18px;
+            margin-left: 8px;
+        }
+        /* 状态颜色 */
+        .step-item.done {
+            background: #1a2e2a;
+            border-left: 4px solid #34d399;
+        }
+        .step-item.done .step-num { color: #34d399; }
+        .step-item.done .sname { color: #34d399; }
+
+        .step-item.active {
+            background: #2a2a1a;
+            border-left: 4px solid #facc15;
+        }
+        .step-item.active .step-num { color: #facc15; }
+        .step-item.active .sname { color: #facc15; font-weight: 700; }
+
+        .step-item.pending {
+            opacity: 0.6;
+        }
+
+        @media (max-width: 420px) {
+            .timer-display { font-size: 48px; }
+            .breath-ball { width: 100px; height: 100px; }
+            .main-btn { width: 68px; height: 68px; font-size: 28px; }
+            .step-name { font-size: 18px; }
+            .overlay-content { padding: 18px 12px; }
+            .step-item { padding: 8px 10px; }
+            .step-item .step-info .sname { font-size: 14px; }
+        }
+        @media (max-height: 700px) {
+            .animation-area { min-height: 140px; }
+            .breath-ball { width: 90px; height: 90px; }
+            .pose-svg { width: 100px; height: 140px; }
+            .timer-display { font-size: 42px; }
+            .step-name { font-size: 16px; }
+            .main-btn { width: 60px; height: 60px; font-size: 24px; }
+            .bottom-row .reset-btn, .bottom-row .list-toggle-btn { font-size: 12px; padding: 6px 12px; }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <!-- 顶部 -->
+    <div class="step-header">
+        <span class="step-badge" id="stepBadge">第 1 / 34 步</span>
+        <span class="step-total" id="stepTotal">⏱️ 总进度 0%</span>
+    </div>
+    <div class="step-name" id="stepName">准备姿势</div>
+    <div class="step-sub" id="stepSub">调整坐姿，双脚踩实，脊柱延展</div>
+    <div class="timer-display" id="timerDisplay">00:05</div>
+    <div class="animation-area" id="animationArea">
+        <div id="animContent"></div>
+    </div>
+    <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="control-area">
+        <button class="main-btn" id="mainBtn">▶</button>
+    </div>
+    <!-- 底部行 -->
+    <div class="bottom-row">
+        <div class="left-group">
+            <button class="reset-btn" id="resetBtn">⟳ 重来</button>
+            <button class="list-toggle-btn" id="listToggleBtn">📋 步骤</button>
+        </div>
+        <button class="next-btn" id="nextBtn">下一步 →</button>
+    </div>
+</div>
+
+<!-- ===== 步骤列表覆盖层 ===== -->
+<div class="overlay" id="stepOverlay">
+    <div class="overlay-content">
+        <div class="overlay-header">
+            <h2>📋 全部步骤</h2>
+            <button class="close-overlay" id="closeOverlayBtn">✕</button>
+        </div>
+        <div class="step-list" id="stepListContainer">
+            <!-- 由JS动态生成 -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // ================================================================
+    //  精细子步骤数据（共34步）
+    // ================================================================
+    const STEPS = [
+        // 第一阶段：身体觉察 · 姿势与呼吸
+        { name: '准备姿势', sub: '坐椅子前1/3，双脚踩实，脊柱向上延展', duration: 5, type: 'pose', desc: '调整好坐姿' },
+        { name: '腹式呼吸循环', sub: '吸气4秒 → 呼气8秒，循环进行', duration: 120, type: 'breath', desc: '跟随呼吸球和提示音' },
+        // 第二阶段：呼吸控制
+        { name: '狗喘气 · 第1组', sub: '双手叉腰，快速短促“哈、哈”喘气', duration: 30, type: 'pant', desc: '腹部快速弹动，保持节奏' },
+        { name: '休息', sub: '放松，调整呼吸', duration: 10, type: 'rest', desc: '深呼吸，准备下一组' },
+        { name: '狗喘气 · 第2组', sub: '再次快速短促喘气', duration: 30, type: 'pant', desc: '保持腹部弹动' },
+        { name: '休息', sub: '放松，恢复正常呼吸', duration: 10, type: 'rest', desc: '' },
+        { name: '弱延音 · 第1次', sub: '深吸气，平稳发“嘶——”声，尽量延长', duration: 15, type: 'pose', desc: '气息均匀，喉咙放松' },
+        { name: '休息', sub: '放松喉部', duration: 5, type: 'rest', desc: '' },
+        { name: '弱延音 · 第2次', sub: '再次发“嘶——”声，延长', duration: 15, type: 'pose', desc: '保持气流稳定' },
+        { name: '休息', sub: '放松', duration: 5, type: 'rest', desc: '' },
+        { name: '弱延音 · 第3次', sub: '最后一次“嘶——”声，尽力延长', duration: 15, type: 'pose', desc: '感受气息支撑' },
+        // 第三阶段：声带热身
+        { name: '打嘟 · 平直1', sub: '中音平直打嘟5秒', duration: 6, type: 'pose', desc: '双唇放松，气息吹动' },
+        { name: '休息', sub: '', duration: 2, type: 'rest', desc: '' },
+        { name: '打嘟 · 平直2', sub: '中音平直打嘟5秒', duration: 6, type: 'pose', desc: '保持嘴唇震动' },
+        { name: '休息', sub: '', duration: 2, type: 'rest', desc: '' },
+        { name: '打嘟 · 平直3', sub: '中音平直打嘟5秒', duration: 6, type: 'pose', desc: '最后一次平直' },
+        { name: '休息', sub: '', duration: 2, type: 'rest', desc: '' },
+        { name: '打嘟 · 滑音', sub: '从低音滑到高音再滑下来，重复5次', duration: 15, type: 'pose', desc: '音阶滑动，气息连贯' },
+        { name: '休息', sub: '', duration: 2, type: 'rest', desc: '' },
+        { name: '哼鸣', sub: '闭口发“嗯—”，眉心震动，哼唱音阶3遍', duration: 20, type: 'pose', desc: '寻找头腔共鸣' },
+        // 第四阶段：平衡混声
+        { name: '平衡混声 · 咪妈咪', sub: '用说悄悄话的音量唱“咪—妈—咪”音阶，5遍', duration: 25, type: 'pose', desc: '声音集中，不挤不虚' },
+        { name: '休息', sub: '', duration: 5, type: 'rest', desc: '' },
+        { name: '平衡混声 · 内内内', sub: '唱“内—内—内”音阶，5遍', duration: 25, type: 'pose', desc: '保持同样状态' },
+        { name: '休息', sub: '', duration: 5, type: 'rest', desc: '' },
+        { name: '平衡混声 · 滑音', sub: '从“Wu”滑向“Yi”，停在中间不挤不虚处保持4拍，重复5次', duration: 30, type: 'pose', desc: '找到平衡点' },
+        // 第五阶段：歌曲实战
+        { name: '歌曲实战 · 清唱', sub: '选1-2句副歌，平直清唱，保证音准', duration: 30, type: 'pose', desc: '不带颤音，稳定气息' },
+        { name: '休息', sub: '', duration: 5, type: 'rest', desc: '' },
+        { name: '歌曲实战 · 颤音尾音', sub: '每句最后一个字加入颤音（气息波浪）', duration: 30, type: 'pose', desc: '尾音自然波动' },
+        { name: '休息', sub: '', duration: 5, type: 'rest', desc: '' },
+        { name: '歌曲实战 · 完整演唱', sub: '正常速度，带感情完整演唱这1-2句', duration: 30, type: 'pose', desc: '用气息托住所有声音' },
+        // 完成
+        { name: '🎉 全部完成！', sub: '恭喜你完成今日训练！', duration: 2, type: 'done', desc: '太棒了，明天继续！' }
+    ];
+
+    // ================================================================
+    //  音效引擎
+    // ================================================================
+    let audioCtx = null;
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playBeep(freq = 800, dur = 0.15, vol = 0.25) {
+        try {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = freq;
+            osc.type = 'sine';
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+    }
+    function playInhaleSound() { playBeep(220, 0.3, 0.3); }
+    function playExhaleSound() { playBeep(880, 0.15, 0.28); }
+    function playPantSound() { playBeep(1000, 0.06, 0.2); }
+    function playStepEnd() { playBeep(600, 0.1, 0.2); }
+    function playPhaseComplete() {
+        try {
+            initAudio();
+            const notes = [523, 659, 784, 1047];
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.frequency.value = freq;
+                osc.type = 'sine';
+                const start = audioCtx.currentTime + i * 0.1;
+                gain.gain.setValueAtTime(0.25, start);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.15);
+                osc.start(start);
+                osc.stop(start + 0.15);
+            });
+        } catch (_) {}
+    }
+    function playAllComplete() {
+        try {
+            initAudio();
+            const notes = [523, 587, 659, 784, 880, 1047];
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.frequency.value = freq;
+                osc.type = 'sine';
+                const start = audioCtx.currentTime + i * 0.12;
+                gain.gain.setValueAtTime(0.2, start);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.2);
+                osc.start(start);
+                osc.stop(start + 0.2);
+            });
+        } catch (_) {}
+    }
+    function playClick() { playBeep(900, 0.06, 0.18); }
+
+    // ================================================================
+    //  应用状态
+    // ================================================================
+    let currentStepIndex = 0;
+    let timeLeft = STEPS[0].duration;
+    let isRunning = false;
+    let isDone = false;
+    let timerInterval = null;
+    let extraInterval = null;
+    let breathCycleInterval = null;
+
+    const $ = id => document.getElementById(id);
+    const stepBadge = $('stepBadge');
+    const stepTotal = $('stepTotal');
+    const stepName = $('stepName');
+    const stepSub = $('stepSub');
+    const timerDisplay = $('timerDisplay');
+    const animContent = $('animContent');
+    const animationArea = $('animationArea');
+    const progressBar = $('progressBar');
+    const mainBtn = $('mainBtn');
+    const resetBtn = $('resetBtn');
+    const nextBtn = $('nextBtn');
+    const listToggleBtn = $('listToggleBtn');
+    const stepOverlay = $('stepOverlay');
+    const closeOverlayBtn = $('closeOverlayBtn');
+    const stepListContainer = $('stepListContainer');
+
+    // ================================================================
+    //  渲染当前步骤
+    // ================================================================
+    function renderStep() {
+        const step = STEPS[currentStepIndex];
+        const total = STEPS.length;
+        stepBadge.textContent = `第 ${currentStepIndex+1} / ${total} 步`;
+        stepName.textContent = step.name;
+        stepSub.textContent = step.sub || '';
+
+        // 总进度
+        let totalDone = 0;
+        for (let i = 0; i < currentStepIndex; i++) totalDone += STEPS[i].duration;
+        totalDone += (STEPS[currentStepIndex].duration - timeLeft);
+        const totalAll = STEPS.reduce((s, p) => s + p.duration, 0);
+        const pct = Math.min(100, (totalDone / totalAll) * 100);
+        progressBar.style.width = pct + '%';
+        stepTotal.textContent = `⏱️ 总进度 ${Math.round(pct)}%`;
+
+        // 计时器
+        const mins = Math.floor(timeLeft / 60);
+        const secs = Math.floor(timeLeft % 60);
+        let timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        timerDisplay.textContent = timeStr;
+        timerDisplay.className = 'timer-display';
+        if (isDone) timerDisplay.classList.add('done');
+        else if (step.type === 'rest') timerDisplay.classList.add('rest');
+
+        // 动画
+        renderAnimation(step);
+
+        // 按钮
+        if (isDone || step.type === 'done') {
+            mainBtn.textContent = '✓';
+            mainBtn.className = 'main-btn done';
+            mainBtn.disabled = true;
+            nextBtn.classList.add('show');
+            if (!window._completionPlayed && step.type === 'done') {
+                window._completionPlayed = true;
+                playAllComplete();
+            }
+        } else if (isRunning) {
+            mainBtn.textContent = '⏸';
+            mainBtn.className = 'main-btn pause';
+            mainBtn.disabled = false;
+            nextBtn.classList.remove('show');
+        } else {
+            mainBtn.textContent = '▶';
+            mainBtn.className = 'main-btn';
+            mainBtn.disabled = false;
+            nextBtn.classList.remove('show');
+        }
+        animationArea.classList.toggle('active', isRunning && !isDone);
+        animationArea.classList.toggle('resting', step.type === 'rest' && isRunning);
+        // 更新步骤列表（如果打开）
+        if (stepOverlay.classList.contains('open')) {
+            renderStepList();
+        }
+    }
+
+    // ---- 渲染动画 ----
+    function renderAnimation(step) {
+        const type = step.type;
+        if (type === 'breath') {
+            animContent.innerHTML = `
+                <div class="breath-wrapper">
+                    <div class="breath-ball" id="breathBall"></div>
+                    <div class="breath-label" id="breathLabel">🌬️ 准备呼吸</div>
+                </div>
+            `;
+            if (isRunning) startBreathCycle();
+            else stopBreathCycle();
+        } else if (type === 'pant') {
+            animContent.innerHTML = `
+                <div class="pose-wrapper">
+                    <div class="pose-svg">
+                        <svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="60" cy="20" r="14" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.5"/>
+                            <line x1="60" y1="34" x2="60" y2="80" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="60" y1="44" x2="35" y2="62" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round"/>
+                            <line x1="60" y1="44" x2="85" y2="62" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round"/>
+                            <line x1="60" y1="80" x2="40" y2="120" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="60" y1="80" x2="80" y2="120" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                            <ellipse cx="40" cy="124" rx="8" ry="4" fill="#fbbf24" opacity="0.6"/>
+                            <ellipse cx="80" cy="124" rx="8" ry="4" fill="#fbbf24" opacity="0.6"/>
+                            <rect x="25" y="122" width="70" height="6" rx="2" fill="#4b5563" opacity="0.4"/>
+                            <rect x="30" y="128" width="4" height="20" rx="1" fill="#4b5563" opacity="0.3"/>
+                            <rect x="86" y="128" width="4" height="20" rx="1" fill="#4b5563" opacity="0.3"/>
+                        </svg>
+                    </div>
+                    <div class="pose-hint"><span class="good">${step.desc || ''}</span></div>
+                    <div class="blink-dot"></div>
+                </div>
+            `;
+            if (isRunning) startPantTick();
+            else stopPantTick();
+        } else if (type === 'rest') {
+            animContent.innerHTML = `
+                <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                    <div class="rest-icon">🧘</div>
+                    <div class="rest-label">休息中，放松</div>
+                    <div class="pose-hint" style="font-size:14px;color:#9aa4b8;">${step.desc || '调整呼吸'}</div>
+                </div>
+            `;
+            stopBreathCycle();
+            stopPantTick();
+        } else if (type === 'done') {
+            animContent.innerHTML = `
+                <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+                    <div style="font-size:56px;">🎉</div>
+                    <div style="font-size:22px;font-weight:700;color:#34d399;">全部完成！</div>
+                    <div style="font-size:16px;color:#9aa4b8;">明日继续，你会越来越好！</div>
+                </div>
+            `;
+            stopBreathCycle();
+            stopPantTick();
+        } else { // pose
+            animContent.innerHTML = `
+                <div class="pose-wrapper">
+                    <div class="pose-svg">
+                        <svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="60" cy="20" r="14" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.5"/>
+                            <line x1="60" y1="34" x2="60" y2="80" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="60" y1="44" x2="35" y2="62" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round"/>
+                            <line x1="60" y1="44" x2="85" y2="62" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round"/>
+                            <line x1="60" y1="80" x2="40" y2="120" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="60" y1="80" x2="80" y2="120" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                            <ellipse cx="40" cy="124" rx="8" ry="4" fill="#fbbf24" opacity="0.6"/>
+                            <ellipse cx="80" cy="124" rx="8" ry="4" fill="#fbbf24" opacity="0.6"/>
+                            <rect x="25" y="122" width="70" height="6" rx="2" fill="#4b5563" opacity="0.4"/>
+                            <rect x="30" y="128" width="4" height="20" rx="1" fill="#4b5563" opacity="0.3"/>
+                            <rect x="86" y="128" width="4" height="20" rx="1" fill="#4b5563" opacity="0.3"/>
+                        </svg>
+                    </div>
+                    <div class="pose-hint"><span class="good">${step.desc || ''}</span></div>
+                </div>
+            `;
+            stopBreathCycle();
+            stopPantTick();
+        }
+    }
+
+    // ---- 呼吸循环 ----
+    function startBreathCycle() {
+        stopBreathCycle();
+        let timer = 0, lastPhase = null;
+        breathCycleInterval = setInterval(() => {
+            const ball = document.getElementById('breathBall');
+            const label = document.getElementById('breathLabel');
+            if (!ball || !label) return;
+            const cycle = 12;
+            const t = timer % cycle;
+            let phase = '';
+            if (t < 4) {
+                phase = 'inhale';
+                const progress = t / 4;
+                const scale = 1 + progress * 0.6;
+                ball.style.transform = `scale(${scale})`;
+                ball.className = 'breath-ball inhale';
+                label.innerHTML = `<span class="inhale-text">⬆️ 吸气 ${Math.floor(4 - t)}s</span> · 腹部鼓起`;
+            } else if (t < 12) {
+                phase = 'exhale';
+                const progress = (t - 4) / 8;
+                const scale = 1.6 - progress * 0.7;
+                ball.style.transform = `scale(${scale})`;
+                ball.className = 'breath-ball exhale';
+                label.innerHTML = `<span class="exhale-text">⬇️ 呼气 ${Math.floor(12 - t)}s</span> · 腹部内收`;
+            } else {
+                phase = 'hold';
+                ball.className = 'breath-ball';
+                label.innerHTML = `🌬️ 准备...`;
+            }
+            if (lastPhase !== null && lastPhase !== phase) {
+                if (phase === 'inhale') playInhaleSound();
+                else if (phase === 'exhale') playExhaleSound();
+            }
+            lastPhase = phase;
+            timer++;
+        }, 1000);
+    }
+    function stopBreathCycle() {
+        if (breathCycleInterval) {
+            clearInterval(breathCycleInterval);
+            breathCycleInterval = null;
+        }
+        const ball = document.getElementById('breathBall');
+        const label = document.getElementById('breathLabel');
+        if (ball) { ball.className = 'breath-ball'; ball.style.transform = 'scale(1)'; }
+        if (label) label.innerHTML = isDone ? '✅ 完成' : '🌬️ 准备呼吸';
+    }
+
+    // ---- 狗喘节拍 ----
+    function startPantTick() {
+        stopPantTick();
+        extraInterval = setInterval(() => {
+            if (isRunning && STEPS[currentStepIndex]?.type === 'pant') {
+                playPantSound();
+            } else {
+                stopPantTick();
+            }
+        }, 500);
+    }
+    function stopPantTick() {
+        if (extraInterval) {
+            clearInterval(extraInterval);
+            extraInterval = null;
+        }
+    }
+
+    // ================================================================
+    //  计时控制
+    // ================================================================
+    function startTimer() {
+        if (isDone) return;
+        initAudio();
+        isRunning = true;
+        window._completionPlayed = false;
+        const step = STEPS[currentStepIndex];
+        if (step.type === 'breath') startBreathCycle();
+        else if (step.type === 'pant') startPantTick();
+
+        timerInterval = setInterval(() => {
+            if (timeLeft > 0) {
+                timeLeft--;
+                renderStep();
+                if (timeLeft === 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    isRunning = false;
+                    playStepEnd();
+                    if (currentStepIndex < STEPS.length - 1) {
+                        currentStepIndex++;
+                        timeLeft = STEPS[currentStepIndex].duration;
+                        isDone = false;
+                        if (STEPS[currentStepIndex].type === 'done') {
+                            isDone = true;
+                            window._completionPlayed = false;
+                        }
+                        stopBreathCycle();
+                        stopPantTick();
+                        renderStep();
+                        if (!isDone && STEPS[currentStepIndex].type !== 'done') {
+                            setTimeout(() => {
+                                if (!isRunning && !isDone) {
+                                    startTimer();
+                                }
+                            }, 300);
+                        } else if (isDone) {
+                            renderStep();
+                        }
+                    } else {
+                        isDone = true;
+                        renderStep();
+                    }
+                }
+            }
+        }, 1000);
+        renderStep();
+    }
+
+    function pauseTimer() {
+        isRunning = false;
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        stopBreathCycle();
+        stopPantTick();
+        renderStep();
+    }
+
+    function resetCurrentStep() {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        isRunning = false;
+        isDone = false;
+        window._completionPlayed = false;
+        timeLeft = STEPS[currentStepIndex].duration;
+        stopBreathCycle();
+        stopPantTick();
+        renderStep();
+        playClick();
+    }
+
+    function goToNextStep() {
+        if (!isDone) return;
+        if (currentStepIndex < STEPS.length - 1) {
+            currentStepIndex++;
+            timeLeft = STEPS[currentStepIndex].duration;
+            isDone = false;
+            window._completionPlayed = false;
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            stopBreathCycle();
+            stopPantTick();
+            renderStep();
+            playClick();
+            if (!isDone && STEPS[currentStepIndex].type !== 'done') {
+                setTimeout(() => {
+                    if (!isRunning && !isDone) {
+                        startTimer();
+                    }
+                }, 300);
+            }
+        } else {
+            currentStepIndex = 0;
+            timeLeft = STEPS[0].duration;
+            isDone = false;
+            window._completionPlayed = false;
+            if (timerInterval) clearInterval(timerInterval);
+            stopBreathCycle();
+            stopPantTick();
+            renderStep();
+        }
+    }
+
+    // ================================================================
+    //  步骤列表渲染与跳转
+    // ================================================================
+    function renderStepList() {
+        let html = '';
+        STEPS.forEach((step, idx) => {
+            let statusClass = 'pending';
+            let statusIcon = '○';
+            if (idx === currentStepIndex) {
+                statusClass = 'active';
+                statusIcon = '⭐';
+            } else if (idx < currentStepIndex) {
+                statusClass = 'done';
+                statusIcon = '✅';
+            }
+            html += `
+                <div class="step-item ${statusClass}" data-index="${idx}">
+                    <span class="step-num">${idx+1}</span>
+                    <div class="step-info">
+                        <div class="sname">${step.name}</div>
+                        <div class="ssub">${step.sub || ''}</div>
+                    </div>
+                    <span class="step-status">${statusIcon}</span>
+                </div>
+            `;
+        });
+        stepListContainer.innerHTML = html;
+        // 绑定点击事件
+        stepListContainer.querySelectorAll('.step-item').forEach(el => {
+            el.addEventListener('click', function() {
+                const idx = parseInt(this.dataset.index);
+                jumpToStep(idx);
+            });
+        });
+    }
+
+    function jumpToStep(idx) {
+        if (idx < 0 || idx >= STEPS.length) return;
+        // 停止所有计时器
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        isRunning = false;
+        isDone = false;
+        window._completionPlayed = false;
+        stopBreathCycle();
+        stopPantTick();
+        // 跳转
+        currentStepIndex = idx;
+        timeLeft = STEPS[currentStepIndex].duration;
+        renderStep();
+        playClick();
+        // 关闭覆盖层
+        stepOverlay.classList.remove('open');
+        // 如果跳转到的步骤是完成状态，自动标记完成（但我们的done步骤只有最后一个）
+        if (STEPS[currentStepIndex].type === 'done') {
+            isDone = true;
+            renderStep();
+        } else {
+            // 不自动开始，等待用户点击
+        }
+    }
+
+    // ================================================================
+    //  事件绑定
+    // ================================================================
+    mainBtn.addEventListener('click', function() {
+        playClick();
+        if (isDone) return;
+        if (isRunning) {
+            pauseTimer();
+        } else {
+            startTimer();
+        }
+    });
+
+    resetBtn.addEventListener('click', resetCurrentStep);
+    nextBtn.addEventListener('click', goToNextStep);
+
+    // 列表开关
+    listToggleBtn.addEventListener('click', function() {
+        const isOpen = stepOverlay.classList.contains('open');
+        if (isOpen) {
+            stepOverlay.classList.remove('open');
+        } else {
+            renderStepList();
+            stepOverlay.classList.add('open');
+        }
+    });
+    closeOverlayBtn.addEventListener('click', function() {
+        stepOverlay.classList.remove('open');
+    });
+    // 点击背景关闭
+    stepOverlay.addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.remove('open');
+        }
+    });
+
+    // 初始化
+    renderStep();
+</script>
+</body>
+</html>
